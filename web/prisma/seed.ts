@@ -1,6 +1,4 @@
 import { config } from "dotenv";
-config({ path: ".env.local" });
-config(); // fallback to .env if present
 
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -883,7 +881,12 @@ async function chunkedCreateMany<T>(
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
-export async function main(opts?: { SEED?: string; SEED_NOW?: string }): Promise<void> {
+export async function main(opts?: {
+  SEED?: string;
+  SEED_NOW?: string;
+  /** Direct (non-pooled) URL. Defaults to `DATABASE_URL_UNPOOLED`. */
+  connectionString?: string;
+}): Promise<void> {
   const SEED = opts?.SEED ?? process.env.SEED ?? "42";
   const SEED_NOW = opts?.SEED_NOW ?? process.env.SEED_NOW ?? "2026-01-01";
 
@@ -894,7 +897,7 @@ export async function main(opts?: { SEED?: string; SEED_NOW?: string }): Promise
     throw new Error(`Invalid SEED_NOW: ${SEED_NOW} (expected YYYY-MM-DD)`);
   }
 
-  const connectionString = process.env.DATABASE_URL_UNPOOLED;
+  const connectionString = opts?.connectionString ?? process.env.DATABASE_URL_UNPOOLED;
   if (!connectionString) {
     throw new Error("DATABASE_URL_UNPOOLED not set; seed requires a direct (non-pooled) URL");
   }
@@ -1060,6 +1063,11 @@ const isMain =
   !!process.argv[1] &&
   (process.argv[1].endsWith("seed.ts") || process.argv[1].endsWith("seed.js"));
 if (isMain) {
+  // Env files are read only on the CLI path. Importing this module (tests, the
+  // poster generator, the check scripts) must never pick up `.env.local`, which
+  // points at the deployed database that `main()` wipes.
+  config({ path: ".env.local" });
+  config(); // fallback to .env if present
   main().catch((e) => {
     console.error(e);
     process.exit(1);
