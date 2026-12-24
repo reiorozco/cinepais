@@ -59,6 +59,15 @@ pnpm dev
 pnpm test
 ```
 
+`tests/seed-determinism.test.ts` runs the seed, which **deletes every row** before
+inserting. It never reads `.env.local` and is skipped unless `TEST_DATABASE_URL`
+is set to a direct (non-pooled) URL of a throwaway database or Neon branch with
+migrations applied. Never point it at the deployed database:
+
+```bash
+TEST_DATABASE_URL='postgresql://...' pnpm test
+```
+
 ## Read API contract
 
 All endpoints return JSON. No auth required (mock data, portfolio demo).

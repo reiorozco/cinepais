@@ -54,6 +54,13 @@ The web app exposes a read API consumed by both the UI and the agent:
   (prepaid balance, calls fail once exhausted — verified HARD-STOP) and the agent's own in-app
   `DAILY_REQUEST_CAP` (courtesy brake, resets on cold start, not a substitute for the Google-side cap).
 
+## Validation
+- `web/`: `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`. `pnpm build` needs a reachable database.
+- `agent/`: `uv run ruff check .`, `uv run basedpyright`, `uv run pytest tests/ --ignore=tests/evals -m "not integration"` (evals and integration tests need an API key and a live web server).
+- **Seed tests are destructive.** `web/tests/seed-determinism.test.ts` wipes and reseeds whatever
+  `TEST_DATABASE_URL` points at, and is skipped when it is unset. It never reads `.env.local`; never
+  set it to the deployed Neon database.
+
 ## Workflow
 - For each phase, **start in plan mode** (analyze/validate) and implement after approval.
 - **Commits:** only when asked; if on the default branch, branch first; **don't push** unless asked.
