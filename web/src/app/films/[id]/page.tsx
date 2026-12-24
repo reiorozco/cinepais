@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { isSvgSrc } from "@/lib/image";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ShowtimesExplorer } from "@/components/films/showtimes-explorer";
@@ -82,6 +83,7 @@ export default async function FilmDetailPage({ params }: FilmDetailPageProps) {
       >
         <Image
           src={film.posterUrl}
+          unoptimized={isSvgSrc(film.posterUrl)}
           alt=""
           aria-hidden
           fill
@@ -126,6 +128,7 @@ export default async function FilmDetailPage({ params }: FilmDetailPageProps) {
           <div className="relative aspect-[2/3] w-40 shrink-0 overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/10 md:w-48">
             <Image
               src={film.posterUrl}
+              unoptimized={isSvgSrc(film.posterUrl)}
               alt={`Póster de ${film.title}`}
               fill
               sizes="(min-width: 768px) 192px, 160px"

@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import Image from "next/image";
+import { isSvgSrc } from "@/lib/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { Film } from "@/lib/api/schemas";
@@ -69,6 +70,7 @@ export function FilmCard({ film, priority = false }: FilmCardProps) {
       <div className="relative overflow-hidden rounded-lg bg-muted ring-1 ring-foreground/10 aspect-[2/3]">
         <Image
           src={film.posterUrl}
+          unoptimized={isSvgSrc(film.posterUrl)}
           alt={`Póster de ${film.title}`}
           fill
           sizes="(min-width: 1024px) 16vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw"

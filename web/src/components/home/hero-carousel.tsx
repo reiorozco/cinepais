@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isSvgSrc } from "@/lib/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { STATUS_BADGE } from "@/components/films/film-card";
@@ -108,6 +109,7 @@ export function HeroCarousel({ films }: HeroCarouselProps) {
               <div className="relative h-[340px] w-full overflow-hidden sm:h-[420px] md:h-[480px]">
                 <Image
                   src={film.posterUrl}
+                  unoptimized={isSvgSrc(film.posterUrl)}
                   alt=""
                   fill
                   sizes="100vw"
