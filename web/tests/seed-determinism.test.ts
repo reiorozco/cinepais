@@ -1,18 +1,24 @@
 import { describe, test, expect } from "vitest";
-import { config } from "dotenv";
-import path from "node:path";
-
-// Load .env.local for Neon connection
-config({ path: path.resolve(__dirname, "../.env.local") });
-
 import { main } from "../prisma/seed";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+/**
+ * DESTRUCTIVE: every test here runs the seed, which deletes all rows before
+ * inserting. The database comes ONLY from `TEST_DATABASE_URL` — a direct
+ * (non-pooled) URL to a throwaway database or Neon branch with migrations
+ * applied. Env files are never read, so `.env.local` (the deployed database)
+ * cannot be reached by accident. Without the variable the suite is skipped.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
 function makeClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+  const adapter = new PrismaPg({ connectionString: TEST_DATABASE_URL! });
   return new PrismaClient({ adapter });
 }
+
+const seed = (opts: { SEED: string; SEED_NOW: string }) =>
+  main({ ...opts, connectionString: TEST_DATABASE_URL! });
 
 /**
  * DO NOT replace these literals with a query. Both scenarios used to be found
@@ -33,13 +39,13 @@ const SCENARIO_IDS = {
   noAdjacent: "st-site-bog-1-2d-1-3-2100",
 } as const;
 
-describe("seed determinism", () => {
+describe.skipIf(!TEST_DATABASE_URL)("seed determinism", () => {
   test(
     "seed is deterministic — same counts on two runs",
     { timeout: 480_000 },
     async () => {
       // Run seed twice with same opts
-      await main({ SEED: "20260801", SEED_NOW: "2026-08-01" });
+      await seed({ SEED: "20260801", SEED_NOW: "2026-08-01" });
       const prisma1 = makeClient();
       const counts1 = {
         sites: await prisma1.site.count(),
@@ -49,7 +55,7 @@ describe("seed determinism", () => {
       };
       await prisma1.$disconnect();
 
-      await main({ SEED: "20260801", SEED_NOW: "2026-08-01" });
+      await seed({ SEED: "20260801", SEED_NOW: "2026-08-01" });
       const prisma2 = makeClient();
       const counts2 = {
         sites: await prisma2.site.count(),
@@ -71,7 +77,7 @@ describe("seed determinism", () => {
     "sampled seats are identical across two runs",
     { timeout: 480_000 },
     async () => {
-      await main({ SEED: "20260801", SEED_NOW: "2026-08-01" });
+      await seed({ SEED: "20260801", SEED_NOW: "2026-08-01" });
       const prisma1 = makeClient();
       const sample1 = await prisma1.seat.findMany({
         take: 10,
@@ -79,7 +85,7 @@ describe("seed determinism", () => {
       });
       await prisma1.$disconnect();
 
-      await main({ SEED: "20260801", SEED_NOW: "2026-08-01" });
+      await seed({ SEED: "20260801", SEED_NOW: "2026-08-01" });
       const prisma2 = makeClient();
       const sample2 = await prisma2.seat.findMany({
         take: 10,
@@ -95,7 +101,7 @@ describe("seed determinism", () => {
     "planted scenarios are present",
     { timeout: 480_000 },
     async () => {
-      await main({ SEED: "20260801", SEED_NOW: "2026-08-01" });
+      await seed({ SEED: "20260801", SEED_NOW: "2026-08-01" });
       const prisma = makeClient();
 
       // Every scenario must EXIST. A missing row fails here rather than

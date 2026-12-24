@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { isSvgSrc } from "@/lib/image";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -171,6 +172,7 @@ function InfoCard({
       <div className="relative hidden aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-md bg-muted ring-1 ring-foreground/10 sm:block">
         <Image
           src={film.posterUrl}
+          unoptimized={isSvgSrc(film.posterUrl)}
           alt={`Póster de ${film.title}`}
           fill
           sizes="128px"

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # The Prisma client and Next.js route types are generated, not committed.
+      - run: pnpm exec prisma generate
+      - run: pnpm exec next typegen
+
+      - run: pnpm lint
+      - run: pnpm exec tsc --noEmit
+
+      # tests/seed-determinism.test.ts wipes the database it points at and is
+      # skipped here: TEST_DATABASE_URL is deliberately not set.
+      - run: pnpm test
+
+      # No `pnpm build`: the root layout queries the database while prerendering
+      # (getCities), so the build fails without a reachable, seeded Postgres.
+      # Compilation and type checking are already covered above.
+
+  agent:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v7
+
+      # setup-uv publishes no moving major tag; pinned by commit.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: agent
+
+      - run: uv sync --locked
+
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run basedpyright
+
+      # Evals and integration tests need GOOGLE_API_KEY and a live web server.
+      - run: uv run pytest tests/ --ignore=tests/evals -m "not evals and not integration"
