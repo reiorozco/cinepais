@@ -2,3 +2,9 @@ onlyBuiltDependencies:
   - "@prisma/engines"
   - esbuild
   - prisma
+
+# Security: the prisma 7 CLI pins vulnerable versions (effect, mysql2); force the
+# patched release within the same major. Drop once prisma ships them.
+overrides:
+  effect: ^3.22.6
+  mysql2: ^3.27.0
